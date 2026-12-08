@@ -3,6 +3,7 @@ import BusinessController from '@/actions/App/Http/Controllers/BusinessControlle
 import { BusinessFields } from '@/components/business/business-fields';
 import { FormActions, Page, SectionHeading } from '@/components/ds';
 import { Button } from '@/components/ui/button';
+import { trackEvent } from '@/lib/analytics';
 import type { SelectOption } from '@/types';
 
 export default function CreateBusiness({
@@ -24,6 +25,7 @@ export default function CreateBusiness({
 
                 <Form
                     {...BusinessController.store.form()}
+                    onSuccess={() => trackEvent('company-created')}
                     className="max-w-xl space-y-5"
                 >
                     {({ processing, errors }) => (

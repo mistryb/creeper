@@ -4,6 +4,7 @@ import DigestController from '@/actions/App/Http/Controllers/DigestController';
 import { RunStatusBadge } from '@/components/digest/status-badge';
 import { Page } from '@/components/ds';
 import { Button } from '@/components/ui/button';
+import { trackEvent } from '@/lib/analytics';
 import { formatDateTime, formatRelative } from '@/lib/format';
 import { index as apiKeysIndex } from '@/routes/api-keys';
 import { show as showBusiness } from '@/routes/businesses';
@@ -67,6 +68,7 @@ export default function DigestsIndex({
                     <Form
                         {...DigestController.store.form(business.id)}
                         options={{ preserveScroll: true }}
+                        onSuccess={() => trackEvent('digest-requested')}
                     >
                         {({ processing }) => (
                             <Button

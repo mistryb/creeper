@@ -6,6 +6,7 @@ import { Changed, Emitted, Eyebrow, Ok, Terminal } from '@/components/ds';
 import { MarketingHeading, MarketingStep } from '@/components/marketing/type';
 import { Button } from '@/components/ui/button';
 import MarketingLayout, { MarketingNavLink } from '@/layouts/marketing-layout';
+import { trackEvent } from '@/lib/analytics';
 import { REPOSITORY_URL } from '@/lib/links';
 import { navPill } from '@/lib/nav-pill';
 import { cn } from '@/lib/utils';
@@ -177,13 +178,23 @@ function RunButtons({ className }: { className?: string }) {
     return (
         <div className={cn('flex flex-wrap gap-3', className)}>
             <Button asChild size="lg" variant="secondary">
-                <a href={REPOSITORY_URL} target="_blank" rel="noreferrer">
+                <a
+                    href={REPOSITORY_URL}
+                    target="_blank"
+                    rel="noreferrer"
+                    onClick={() =>
+                        trackEvent('github-clicked', { from: 'landing' })
+                    }
+                >
                     <Github aria-hidden="true" />
                     View on GitHub
                 </a>
             </Button>
             <Button asChild size="lg" variant="secondary">
-                <Link href={deploy()}>
+                <Link
+                    href={deploy()}
+                    onClick={() => trackEvent('deploy-guide-opened')}
+                >
                     <Cloud aria-hidden="true" />
                     Deploy on Laravel Cloud
                 </Link>
@@ -261,7 +272,14 @@ function PlanCard({
                 variant={featured ? 'default' : 'secondary'}
                 className="mt-7 w-full"
             >
-                <Link href={login()}>Start {trialDays}-day free trial</Link>
+                <Link
+                    href={login()}
+                    onClick={() =>
+                        trackEvent('trial-clicked', { plan: plan.value })
+                    }
+                >
+                    Start {trialDays}-day free trial
+                </Link>
             </Button>
         </div>
     );
@@ -299,6 +317,7 @@ export default function Welcome({ plans, trialDays }: Props) {
                         {!auth.user && (
                             <Link
                                 href={login()}
+                                onClick={() => trackEvent('login-opened')}
                                 className={cn(
                                     navPill,
                                     'border-ink bg-ink text-paper-lit hover:bg-ink-lift',

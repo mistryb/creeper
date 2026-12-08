@@ -8,6 +8,7 @@ import {
 import { MarketingHeading, MarketingStep } from '@/components/marketing/type';
 import { Button } from '@/components/ui/button';
 import MarketingLayout, { MarketingNavLink } from '@/layouts/marketing-layout';
+import { trackEvent } from '@/lib/analytics';
 import { REPOSITORY_URL } from '@/lib/links';
 
 /**
@@ -152,6 +153,11 @@ export default function Deploy() {
                         meta="reads it top to bottom"
                         action="Copy the prompt"
                         text={PROMPT}
+                        onCopy={() =>
+                            trackEvent('deploy-prompt-copied', {
+                                from: 'block',
+                            })
+                        }
                     />
                 </section>
 
@@ -229,6 +235,11 @@ export default function Deploy() {
                                 href={REPOSITORY_URL}
                                 target="_blank"
                                 rel="noreferrer"
+                                onClick={() =>
+                                    trackEvent('github-clicked', {
+                                        from: 'deploy',
+                                    })
+                                }
                             >
                                 <Github aria-hidden="true" />
                                 View the repository
@@ -255,6 +266,9 @@ export default function Deploy() {
                 title="deploy prompt"
                 label="Copy the prompt"
                 text={PROMPT}
+                onCopy={() =>
+                    trackEvent('deploy-prompt-copied', { from: 'dock' })
+                }
             />
         </>
     );

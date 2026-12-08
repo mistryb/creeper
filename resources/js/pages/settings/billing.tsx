@@ -4,6 +4,7 @@ import BillingController from '@/actions/App/Http/Controllers/Settings/BillingCo
 import { Chip, SectionHeading } from '@/components/ds';
 import { Alert, AlertDescription, AlertTitle } from '@/components/ui/alert';
 import { Button } from '@/components/ui/button';
+import { trackEvent } from '@/lib/analytics';
 import { formatDate } from '@/lib/format';
 import type { PlanName, PlanOption } from '@/types';
 
@@ -125,6 +126,11 @@ export default function Billing({
                                         option.value,
                                     )}
                                     options={{ preserveScroll: true }}
+                                    onSuccess={() =>
+                                        trackEvent('plan-switched', {
+                                            plan: option.value,
+                                        })
+                                    }
                                 >
                                     {({ processing }) => (
                                         <Button
@@ -142,6 +148,11 @@ export default function Billing({
                                     {...BillingController.checkout.form(
                                         option.value,
                                     )}
+                                    onStart={() =>
+                                        trackEvent('checkout-started', {
+                                            plan: option.value,
+                                        })
+                                    }
                                 >
                                     {({ processing }) => (
                                         <Button
@@ -170,7 +181,10 @@ export default function Billing({
                     )}
 
                 {hasBillingAccount && (
-                    <Form {...BillingController.portal.form()}>
+                    <Form
+                        {...BillingController.portal.form()}
+                        onStart={() => trackEvent('billing-portal-opened')}
+                    >
                         {({ processing }) => (
                             <div className="flex flex-wrap items-center gap-x-4 gap-y-2 border-t border-rule pt-5">
                                 <Button

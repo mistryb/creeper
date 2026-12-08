@@ -3,6 +3,7 @@ import CompetitorController from '@/actions/App/Http/Controllers/CompetitorContr
 import { CompetitorFields } from '@/components/competitor/competitor-fields';
 import { FormActions, Page, SectionHeading } from '@/components/ds';
 import { Button } from '@/components/ui/button';
+import { trackEvent } from '@/lib/analytics';
 import type { Business } from '@/types';
 
 export default function CreateCompetitor({
@@ -22,6 +23,7 @@ export default function CreateCompetitor({
 
                 <Form
                     {...CompetitorController.store.form(business.id)}
+                    onSuccess={() => trackEvent('competitor-added')}
                     className="max-w-xl space-y-5"
                 >
                     {({ processing, errors }) => (

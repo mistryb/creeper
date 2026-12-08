@@ -23,6 +23,7 @@ export function CopyDock({
     label = 'Copy',
     title,
     className,
+    onCopy,
 }: {
     text: string;
     /** The button's label before it has been pressed. */
@@ -30,6 +31,8 @@ export function CopyDock({
     /** What the dock hands over, named on the plate beside the key. */
     title?: string;
     className?: string;
+    /** Called each time the text is copied. */
+    onCopy?: () => void;
 }) {
     const [copiedText, copy] = useClipboard();
     const copied = copiedText === text;
@@ -55,7 +58,10 @@ export function CopyDock({
                 <Button
                     type="button"
                     size="lg"
-                    onClick={() => void copy(text)}
+                    onClick={() => {
+                        void copy(text);
+                        onCopy?.();
+                    }}
                     aria-live="polite"
                     className={cn(
                         copied

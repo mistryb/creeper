@@ -3,6 +3,7 @@ import { Field } from '@/components/ds';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
 import { Spinner } from '@/components/ui/spinner';
+import { trackEvent } from '@/lib/analytics';
 import { store } from '@/routes/login';
 
 type Props = {
@@ -29,6 +30,7 @@ export default function Login({ email, status }: Props) {
 
             <Form
                 {...store.form()}
+                onSuccess={() => trackEvent('login-code-requested')}
                 className="space-y-5"
                 disableWhileProcessing
             >
