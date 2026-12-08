@@ -16,6 +16,7 @@ export function CopyBlock({
     meta,
     action = 'Copy',
     className,
+    onCopy,
 }: {
     /** What the block holds, named in the panel bar. */
     title: string;
@@ -25,6 +26,8 @@ export function CopyBlock({
     /** The button's label before it has been pressed. */
     action?: string;
     className?: string;
+    /** Called each time the text is copied. */
+    onCopy?: () => void;
 }) {
     const [copiedText, copy] = useClipboard();
     const copied = copiedText === text;
@@ -40,7 +43,10 @@ export function CopyBlock({
 
                 <Button
                     type="button"
-                    onClick={() => void copy(text)}
+                    onClick={() => {
+                        void copy(text);
+                        onCopy?.();
+                    }}
                     aria-live="polite"
                     className={cn(copied && 'bg-ribbon-lit')}
                 >

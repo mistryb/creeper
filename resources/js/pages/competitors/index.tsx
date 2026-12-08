@@ -4,6 +4,7 @@ import CompetitorDiscoveryController from '@/actions/App/Http/Controllers/Compet
 import { Page } from '@/components/ds';
 import { Button } from '@/components/ui/button';
 import { Skeleton } from '@/components/ui/skeleton';
+import { trackEvent } from '@/lib/analytics';
 import { formatRelative, hostOf } from '@/lib/format';
 import { index as apiKeysIndex } from '@/routes/api-keys';
 import { show as showBusiness } from '@/routes/businesses';
@@ -73,6 +74,11 @@ export default function CompetitorsIndex({
                                 business.id,
                             )}
                             options={{ preserveScroll: true }}
+                            onSuccess={() =>
+                                trackEvent('competitors-discovered', {
+                                    existing: count,
+                                })
+                            }
                         >
                             {({ processing }) => (
                                 <Button
@@ -80,9 +86,7 @@ export default function CompetitorsIndex({
                                     variant="outline"
                                     size="sm"
                                     disabled={
-                                        processing ||
-                                        isDiscovering ||
-                                        keyless
+                                        processing || isDiscovering || keyless
                                     }
                                 >
                                     {isDiscovering

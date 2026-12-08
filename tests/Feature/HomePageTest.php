@@ -162,3 +162,23 @@ it('ships a share image at the size the cards crop to', function () {
 
     expect([$width, $height])->toBe([1200, 630]);
 });
+
+it('loads no analytics script without an umami website id', function () {
+    config(['marketing.enabled' => true, 'services.umami.website_id' => null]);
+
+    $this->get(route('home'))
+        ->assertOk()
+        ->assertDontSee('data-website-id', false);
+});
+
+it('loads the umami script once a website id is set', function () {
+    config([
+        'marketing.enabled' => true,
+        'services.umami.website_id' => 'abc-123',
+        'services.umami.script_url' => 'https://cloud.umami.is/script.js',
+    ]);
+
+    $this->get(route('home'))
+        ->assertOk()
+        ->assertSee('<script defer src="https://cloud.umami.is/script.js" data-website-id="abc-123"></script>', false);
+});

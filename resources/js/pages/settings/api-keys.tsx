@@ -11,6 +11,7 @@ import {
     SelectTrigger,
     SelectValue,
 } from '@/components/ui/select';
+import { trackEvent } from '@/lib/analytics';
 import type { ApiKeySummary } from '@/types';
 
 type ProviderOption = {
@@ -101,6 +102,7 @@ export default function ApiKeys({ keys, providers }: Props) {
 
                 <Form
                     {...ApiKeyController.store.form()}
+                    onSuccess={() => trackEvent('api-key-added', { provider })}
                     options={{ preserveScroll: true }}
                     resetOnSuccess
                     className="space-y-5"

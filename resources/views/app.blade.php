@@ -44,6 +44,12 @@
              mono for anything a machine printed, Doto for display. --}}
         @fonts(['instrument-sans', 'ibm-plex-mono', 'doto'])
 
+        {{-- Umami page analytics. It tracks Inertia's client-side visits on its
+             own by watching history changes. --}}
+        @if (config('services.umami.website_id'))
+            <script defer src="{{ config('services.umami.script_url') }}" data-website-id="{{ config('services.umami.website_id') }}"></script>
+        @endif
+
         @viteReactRefresh
         @vite(['resources/css/app.css', 'resources/js/app.tsx', "resources/js/pages/{$page['component']}.tsx"])
         <x-inertia::head>

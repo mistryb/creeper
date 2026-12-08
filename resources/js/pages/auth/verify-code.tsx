@@ -12,6 +12,7 @@ import {
     InputOTPSlot,
 } from '@/components/ui/input-otp';
 import { Spinner } from '@/components/ui/spinner';
+import { trackEvent } from '@/lib/analytics';
 import { login } from '@/routes';
 import { store as verify } from '@/routes/login/verify';
 
@@ -47,6 +48,7 @@ export default function VerifyCode({ email, status, expiresInMinutes }: Props) {
                 className="space-y-5"
                 resetOnError={['code']}
                 onError={() => setCode('')}
+                onSuccess={() => trackEvent('signed-in')}
                 disableWhileProcessing
             >
                 {({ processing, errors }) => (
