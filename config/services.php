@@ -30,7 +30,18 @@ return [
 
     'umami' => [
         'website_id' => env('UMAMI_WEBSITE_ID'),
-        'script_url' => env('UMAMI_SCRIPT_URL', 'https://cloud.umami.is/script.js'),
+
+        /*
+        | Base URL of the Umami instance: Umami Cloud, or your own self-hosted
+        | Umami. The tracker is loaded from {url}/script.js.
+        */
+        'url' => env('UMAMI_URL', 'https://cloud.umami.is'),
+
+        /*
+        | Full tracker URL, for instances that serve it under another name
+        | (Umami's TRACKER_SCRIPT_NAME). Takes precedence over the base URL.
+        */
+        'script_url' => env('UMAMI_SCRIPT_URL'),
     ],
 
     'slack' => [

@@ -172,13 +172,34 @@ it('loads no analytics script without an umami website id', function () {
 });
 
 it('loads the umami script once a website id is set', function () {
-    config([
-        'marketing.enabled' => true,
-        'services.umami.website_id' => 'abc-123',
-        'services.umami.script_url' => 'https://cloud.umami.is/script.js',
-    ]);
+    config(['marketing.enabled' => true, 'services.umami.website_id' => 'abc-123']);
 
     $this->get(route('home'))
         ->assertOk()
         ->assertSee('<script defer src="https://cloud.umami.is/script.js" data-website-id="abc-123"></script>', false);
+});
+
+it('loads the umami script from a self-hosted umami url', function (string $url) {
+    config([
+        'marketing.enabled' => true,
+        'services.umami.website_id' => 'abc-123',
+        'services.umami.url' => $url,
+    ]);
+
+    $this->get(route('home'))
+        ->assertOk()
+        ->assertSee('<script defer src="https://umami.example.com/script.js" data-website-id="abc-123"></script>', false);
+})->with(['https://umami.example.com', 'https://umami.example.com/']);
+
+it('prefers an explicit umami script url over the base url', function () {
+    config([
+        'marketing.enabled' => true,
+        'services.umami.website_id' => 'abc-123',
+        'services.umami.url' => 'https://umami.example.com',
+        'services.umami.script_url' => 'https://umami.example.com/stats.js',
+    ]);
+
+    $this->get(route('home'))
+        ->assertOk()
+        ->assertSee('<script defer src="https://umami.example.com/stats.js" data-website-id="abc-123"></script>', false);
 });
