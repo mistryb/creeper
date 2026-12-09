@@ -47,7 +47,7 @@
         {{-- Umami page analytics. It tracks Inertia's client-side visits on its
              own by watching history changes. --}}
         @if (config('services.umami.website_id'))
-            <script defer src="{{ config('services.umami.script_url') }}" data-website-id="{{ config('services.umami.website_id') }}"></script>
+            <script defer src="{{ config('services.umami.script_url') ?: rtrim(config('services.umami.url'), '/').'/script.js' }}" data-website-id="{{ config('services.umami.website_id') }}"></script>
         @endif
 
         @viteReactRefresh
