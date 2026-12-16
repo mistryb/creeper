@@ -11,6 +11,7 @@ use App\Http\Controllers\DashboardController;
 use App\Http\Controllers\DeployController;
 use App\Http\Controllers\DigestController;
 use App\Http\Controllers\HomeController;
+use App\Http\Controllers\UmamiSignupsController;
 use Illuminate\Support\Facades\Route;
 
 Route::get('/', HomeController::class)->name('home');
@@ -20,6 +21,13 @@ Route::get('/', HomeController::class)->name('home');
  * agent so it deploys Creeper on Laravel Cloud for you.
  */
 Route::get('deploy', DeployController::class)->name('deploy');
+
+/*
+ * Sign-up counts for Umami, behind a bearer token. No names, no addresses.
+ */
+Route::get('api/umami/signups', UmamiSignupsController::class)
+    ->middleware('throttle:60,1')
+    ->name('umami.signups');
 
 /*
  * The living style guide: every token, type style and component in one place,
