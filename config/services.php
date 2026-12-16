@@ -1,5 +1,7 @@
 <?php
 
+use App\Models\User;
+
 return [
 
     /*
@@ -42,6 +44,15 @@ return [
         | (Umami's TRACKER_SCRIPT_NAME). Takes precedence over the base URL.
         */
         'script_url' => env('UMAMI_SCRIPT_URL'),
+    ],
+
+    /*
+    | The sign-ups endpoint Umami reads (GET /api/umami/signups): counts of
+    | new accounts, behind a bearer token. No token, no answer.
+    */
+    'umami_signups' => [
+        'token' => env('UMAMI_SIGNUPS_TOKEN'),
+        'model' => env('UMAMI_SIGNUPS_MODEL', User::class),
     ],
 
     'slack' => [
