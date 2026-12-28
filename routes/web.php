@@ -11,6 +11,7 @@ use App\Http\Controllers\DashboardController;
 use App\Http\Controllers\DeployController;
 use App\Http\Controllers\DigestController;
 use App\Http\Controllers\HomeController;
+use App\Http\Controllers\SampleCreepController;
 use App\Http\Controllers\UmamiSignupsController;
 use Illuminate\Support\Facades\Route;
 
@@ -21,6 +22,19 @@ Route::get('/', HomeController::class)->name('home');
  * agent so it deploys Creeper on Laravel Cloud for you.
  */
 Route::get('deploy', DeployController::class)->name('deploy');
+
+/*
+ * The creep a visitor can run from the landing page without an account. It
+ * spends the install's own money, so the throttle here only stops hammering;
+ * what a visitor, a website and a day are allowed is in StartSampleCreep.
+ */
+Route::post('sample-creeps', [SampleCreepController::class, 'store'])
+    ->middleware('throttle:sample-creep')
+    ->name('sample-creeps.store');
+
+Route::get('sample-creeps/{sampleCreep}', [SampleCreepController::class, 'show'])
+    ->middleware('throttle:120,1')
+    ->name('sample-creeps.show');
 
 /*
  * Sign-up counts for Umami, behind a bearer token. No names, no addresses.

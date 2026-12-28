@@ -28,6 +28,7 @@
         <env name="STRIPE_PRICE_UNLIMITED" value=""/>
         <env name="CREEP_DRIVER" value="fake"/>
         <env name="MARKETING_MODE" value="false"/>
+        <env name="SAMPLE_KEY_OWNER" value=""/>
         <env name="BCRYPT_ROUNDS" value="4"/>
         <env name="BROADCAST_CONNECTION" value="null"/>
         <env name="CACHE_STORE" value="array"/>

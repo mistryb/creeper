@@ -17,7 +17,23 @@ export type AnalyticsEvent =
     | 'api-key-added'
     | 'checkout-started'
     | 'plan-switched'
-    | 'billing-portal-opened';
+    | 'billing-portal-opened'
+    /** A website was put in on the landing page and accepted. */
+    | 'sample-creep-requested'
+    /** Turned away by a limit; `limit` says which. */
+    | 'sample-creep-limited'
+    /** A run this visitor waited for finished; `seconds` is how long it took. */
+    | 'sample-creep-completed'
+    | 'sample-creep-failed'
+    /** Read this far down: `percent` is 25, 50, 75 or 100. */
+    | 'sample-creep-read'
+    /** Spent this long reading: `seconds` is 10, 30, 60, 120 or 300. */
+    | 'sample-creep-read-time'
+    | 'sample-creep-source-opened'
+    /** Scrolled as far as the pitch at the end of the creep. */
+    | 'sample-creep-offer-seen'
+    /** `from` is `bar` for the button that follows the page, or `offer`. */
+    | 'sample-creep-signup-clicked';
 
 type AnalyticsData = Record<string, string | number | boolean>;
 
@@ -44,4 +60,29 @@ export function trackEvent(event: AnalyticsEvent, data?: AnalyticsData): void {
     } catch {
         // Analytics must never break the page it is measuring.
     }
+}
+
+/**
+ * Record an event that can only happen once to a thing, however often the page
+ * is reloaded: a creep finishes once, and is read to the end once. Remembered
+ * for the browser tab's lifetime.
+ */
+export function trackEventOnce(
+    key: string,
+    event: AnalyticsEvent,
+    data?: AnalyticsData,
+): void {
+    const seen = `tracked:${event}:${key}`;
+
+    try {
+        if (sessionStorage.getItem(seen) !== null) {
+            return;
+        }
+
+        sessionStorage.setItem(seen, '1');
+    } catch {
+        // No storage: better counted twice than not at all.
+    }
+
+    trackEvent(event, data);
 }

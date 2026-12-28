@@ -81,6 +81,21 @@ export function formatDate(date: string | null | undefined): string {
     );
 }
 
+/**
+ * A bare YYYY-MM-DD as "Oct 21, 2026". Read in the reader's own timezone:
+ * `new Date('2026-10-21')` is midnight UTC, which is the day before in the
+ * Americas.
+ */
+export function formatDay(day: string): string {
+    const date = new Date(`${day}T00:00:00`);
+
+    return Number.isNaN(date.getTime())
+        ? day
+        : new Intl.DateTimeFormat('en-US', { dateStyle: 'medium' }).format(
+              date,
+          );
+}
+
 export function formatDuration(milliseconds: number | null): string {
     if (milliseconds === null) {
         return '—';

@@ -17,4 +17,5 @@ Before planning or editing, find the row whose globs match the file's path and r
 | app/Http/Middleware/**, app/Http/Middleware/HandleInertiaRequests.php | .ai/rules/middleware.md |
 | app/Models/User.php | .ai/rules/models.md |
 | resources/js/pages/{welcome,deploy}.tsx | .ai/rules/pages.md |
+| app/Actions/*SampleCreep*.php, app/Ai/SampleKey.php, app/Ai/Agents/Sample*.php, app/Jobs/RunSampleCreep.php, config/sample.php, resources/js/components/marketing/{sample-creep,creep-screen,creep-field}.tsx, resources/js/hooks/use-read-tracking.ts | .ai/rules/sample.md |
 | app/Models/ApiKey.php,app/Http/Controllers/Settings/ApiKeyController.php | .ai/rules/settings.md |

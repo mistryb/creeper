@@ -3,6 +3,7 @@ import { Check, Cloud, Github } from 'lucide-react';
 import { useEffect, useState } from 'react';
 import type { ReactNode } from 'react';
 import { Changed, Emitted, Eyebrow, Ok, Terminal } from '@/components/ds';
+import { SampleCreepTrial } from '@/components/marketing/sample-creep';
 import { MarketingHeading, MarketingStep } from '@/components/marketing/type';
 import { Button } from '@/components/ui/button';
 import MarketingLayout, { MarketingNavLink } from '@/layouts/marketing-layout';
@@ -289,12 +290,26 @@ type Props = {
     /** Null on a self-hosted install, which has nothing to sell. */
     plans: PlanOption[] | null;
     trialDays: number;
+    /** Whether a visitor can run a creep here, or only see an example. */
+    hasSample: boolean;
 };
 
-export default function Welcome({ plans, trialDays }: Props) {
+export default function Welcome({ plans, trialDays, hasSample }: Props) {
     const { auth } = usePage().props;
     const { typed, revealed } = useExampleRun();
     const period = useRotatingPeriod();
+
+    const exampleRun = (
+        <Terminal aria-label="Example run" caret className="min-h-46 px-0">
+            {typed}
+            {OUTPUT_LINES.slice(0, revealed).map((line) => (
+                <span key={line.key}>
+                    {'\n'}
+                    {line.node}
+                </span>
+            ))}
+        </Terminal>
+    );
 
     return (
         <>
@@ -348,26 +363,33 @@ export default function Welcome({ plans, trialDays }: Props) {
                     </MarketingHeading>
 
                     <p className="mb-10 max-w-[34rem] text-[1.0625rem] text-ink-soft">
-                        Creeper researches your competitors and emails you one
-                        digest of what they launched, repriced, raised and hired
-                        — with a source for every claim.
+                        {hasSample
+                            ? 'Put in your website. We find your competitors and show you what they launched, repriced, raised and hired, with a source for every claim.'
+                            : 'Creeper researches your competitors and emails you one digest of what they launched, repriced, raised and hired — with a source for every claim.'}
                     </p>
 
-                    <RunButtons className="mb-14" />
-
-                    <Terminal
-                        aria-label="Example run"
-                        caret
-                        className="min-h-46 px-0"
-                    >
-                        {typed}
-                        {OUTPUT_LINES.slice(0, revealed).map((line) => (
-                            <span key={line.key}>
-                                {'\n'}
-                                {line.node}
-                            </span>
-                        ))}
-                    </Terminal>
+                    {hasSample ? (
+                        <SampleCreepTrial
+                            signUp={
+                                plans
+                                    ? {
+                                          label: `Start ${trialDays}-day free trial`,
+                                          note: 'No card needed. The research runs on your own AI provider key, which you add when you set up.',
+                                      }
+                                    : {
+                                          label: 'Sign up',
+                                          note: 'The research runs on your own AI provider key, which you add when you set up.',
+                                      }
+                            }
+                        >
+                            {exampleRun}
+                        </SampleCreepTrial>
+                    ) : (
+                        <>
+                            <RunButtons className="mb-14" />
+                            {exampleRun}
+                        </>
+                    )}
                 </section>
 
                 <section

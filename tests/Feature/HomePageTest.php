@@ -81,12 +81,19 @@ it('pitches the landing page as a competitor digest', function () {
         ->not->toContain('watched page');
 });
 
-it('has no sign-up call to action in the landing page hero', function () {
-    $page = file_get_contents(resource_path('js/pages/welcome.tsx'));
+it('offers no sample creep until somebody is paying for it', function () {
+    config(['marketing.enabled' => true, 'sample.key_owner' => null]);
 
-    expect($page)
-        ->not->toContain('Creep it')
-        ->not->toContain('<form');
+    $this->get(route('home'))
+        ->assertInertia(fn ($page) => $page->component('welcome')->where('hasSample', false));
+});
+
+it('offers a sample creep once an account with a key is paying for it', function () {
+    config(['marketing.enabled' => true]);
+    paySampleCreeps();
+
+    $this->get(route('home'))
+        ->assertInertia(fn ($page) => $page->component('welcome')->where('hasSample', true));
 });
 
 it('links to the repository with a github button instead of a run option card', function () {
