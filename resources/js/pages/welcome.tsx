@@ -370,10 +370,16 @@ export default function Welcome({ plans, trialDays, hasSample }: Props) {
 
                     {hasSample ? (
                         <SampleCreepTrial
-                            signUpLabel={
+                            signUp={
                                 plans
-                                    ? `Start ${trialDays}-day free trial`
-                                    : 'Sign up'
+                                    ? {
+                                          label: `Start ${trialDays}-day free trial`,
+                                          note: 'No card needed. The research runs on your own AI provider key, which you add when you set up.',
+                                      }
+                                    : {
+                                          label: 'Sign up',
+                                          note: 'The research runs on your own AI provider key, which you add when you set up.',
+                                      }
                             }
                         >
                             {exampleRun}

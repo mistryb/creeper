@@ -98,13 +98,17 @@ export function useReadTracking(
             }
         }, 1000);
 
-        window.addEventListener('scroll', onScroll, { passive: true });
+        // Captured, because a creep scrolls inside its own screen and scroll
+        // events do not bubble up out of one.
+        const scrolling = { capture: true, passive: true };
+
+        window.addEventListener('scroll', onScroll, scrolling);
         window.addEventListener('pointermove', onActivity, { passive: true });
         window.addEventListener('keydown', onActivity);
 
         return () => {
             clearInterval(timer);
-            window.removeEventListener('scroll', onScroll);
+            window.removeEventListener('scroll', onScroll, scrolling);
             window.removeEventListener('pointermove', onActivity);
             window.removeEventListener('keydown', onActivity);
         };

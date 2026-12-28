@@ -30,6 +30,9 @@ export type AnalyticsEvent =
     /** Spent this long reading: `seconds` is 10, 30, 60, 120 or 300. */
     | 'sample-creep-read-time'
     | 'sample-creep-source-opened'
+    /** Scrolled as far as the pitch at the end of the creep. */
+    | 'sample-creep-offer-seen'
+    /** `from` is `bar` for the button that follows the page, or `offer`. */
     | 'sample-creep-signup-clicked';
 
 type AnalyticsData = Record<string, string | number | boolean>;

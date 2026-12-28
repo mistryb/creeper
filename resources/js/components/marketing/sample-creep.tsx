@@ -1,15 +1,12 @@
-import { Link, useHttp } from '@inertiajs/react';
+import { useHttp } from '@inertiajs/react';
 import { useEffect, useRef, useState } from 'react';
-import type { FormEvent, MouseEvent, ReactNode } from 'react';
-import { DigestReportView } from '@/components/digest/digest-report';
-import { Emitted, Eyebrow, Ok, Prompt, Terminal } from '@/components/ds';
+import type { FormEvent, ReactNode } from 'react';
 import InputError from '@/components/input-error';
+import { CreepScreen } from '@/components/marketing/creep-screen';
+import type { Origin, SignUp } from '@/components/marketing/creep-screen';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
-import { useReadTracking } from '@/hooks/use-read-tracking';
 import { trackEvent, trackEventOnce } from '@/lib/analytics';
-import { hostOf } from '@/lib/format';
-import { login } from '@/routes';
 import { show, store } from '@/routes/sample-creeps';
 import type { SampleCreep, SampleCreepReceipt } from '@/types';
 
@@ -19,7 +16,14 @@ const POLL_MS = 2500;
 /** Where a tab keeps the creep it is on, so a reload does not lose it. */
 const REMEMBERED = 'sample-creep';
 
-type Remembered = { id: string; fresh: boolean };
+type Remembered = {
+    id: string;
+    fresh: boolean;
+    /** When it was asked for, in milliseconds. */
+    startedAt: number;
+    /** Whether its screen was up, so a reload comes back to the same place. */
+    open: boolean;
+};
 
 function recall(): Remembered | null {
     try {
@@ -87,28 +91,36 @@ function trackOutcome(creep: SampleCreep, fresh: boolean): void {
 
 /**
  * One free creep, run from the landing page: a website goes in, and its
- * competitors and what they have been up to come out, on this page and with
- * no account.
+ * competitors and what they have been up to come out, with no account. The
+ * form is all that sits on the page; the creep itself takes over the window.
  */
 export function SampleCreepTrial({
-    signUpLabel,
+    signUp,
     children,
 }: {
-    signUpLabel: string;
-    /** Shown until a creep is under way: an example of what one looks like. */
+    signUp: SignUp;
+    /** Shown under the form: an example of what a creep looks like. */
     children?: ReactNode;
 }) {
     const form = useHttp<{ website: string }, SampleCreepReceipt>({
         website: '',
     });
+    const box = useRef<HTMLDivElement>(null);
     const [creep, setCreep] = useState<SampleCreep | null>(null);
-    const [fresh, setFresh] = useState(false);
+    const [run, setRun] = useState<Remembered | null>(null);
+    const [origin, setOrigin] = useState<Origin | null>(null);
     const [problem, setProblem] = useState<string | null>(null);
 
     const isRunning =
         creep !== null &&
         (creep.status === 'queued' || creep.status === 'running');
     const watchedId = isRunning ? creep.id : null;
+    const fresh = run?.fresh ?? false;
+
+    const keep = (next: Remembered): void => {
+        remember(next);
+        setRun(next);
+    };
 
     // Pick up the creep this tab was on before it was reloaded.
     useEffect(() => {
@@ -133,7 +145,7 @@ export function SampleCreepTrial({
 
             // Anything asked for in the meantime wins.
             setCreep((current) => current ?? found);
-            setFresh(remembered.fresh);
+            setRun((current) => current ?? remembered);
             trackOutcome(found, remembered.fresh);
         });
 
@@ -180,9 +192,14 @@ export function SampleCreepTrial({
 
         form.post(store.url(), {
             onSuccess: (receipt) => {
-                remember({ id: receipt.creep.id, fresh: receipt.fresh });
-                setFresh(receipt.fresh);
+                setOrigin(box.current?.getBoundingClientRect() ?? null);
                 setCreep(receipt.creep);
+                keep({
+                    id: receipt.creep.id,
+                    fresh: receipt.fresh,
+                    startedAt: Date.now(),
+                    open: true,
+                });
                 trackEvent('sample-creep-requested', {
                     website: receipt.creep.website,
                     fresh: receipt.fresh,
@@ -216,69 +233,119 @@ export function SampleCreepTrial({
         });
     };
 
-    const startOver = (): void => {
-        remember(null);
-        setCreep(null);
-        setProblem(null);
-        form.reset();
+    const reopen = (): void => {
+        if (run) {
+            setOrigin(box.current?.getBoundingClientRect() ?? null);
+            keep({ ...run, open: true });
+        }
     };
 
-    if (creep?.status === 'succeeded' && creep.report) {
-        return (
-            <FinishedCreep
-                creep={creep}
-                signUpLabel={signUpLabel}
-                onStartOver={startOver}
-            />
-        );
-    }
+    const close = (): void => {
+        if (run) {
+            keep({ ...run, open: false });
+        }
+    };
 
-    if (isRunning) {
-        return <RunningCreep creep={creep} />;
-    }
+    const startOver = (): void => {
+        form.reset();
+        setProblem(null);
+        close();
+    };
 
     const message = form.errors.website ?? problem ?? creep?.error ?? undefined;
 
     return (
         <>
-            <form onSubmit={submit} noValidate className="mb-14">
-                <label htmlFor="website" className="sr-only">
-                    Your website
-                </label>
-                <div className="flex flex-col gap-3 sm:flex-row">
-                    <Input
-                        id="website"
-                        name="website"
-                        type="text"
-                        inputMode="url"
-                        autoComplete="url"
-                        autoCapitalize="none"
-                        spellCheck={false}
-                        placeholder="yourcompany.com"
-                        value={form.data.website}
-                        onChange={(event) =>
-                            form.setData('website', event.target.value)
-                        }
-                        aria-invalid={message ? true : undefined}
-                        aria-describedby="website-note"
-                        className="h-11 sm:flex-1"
-                    />
-                    <Button type="submit" size="lg" disabled={form.processing}>
-                        {form.processing ? 'Starting…' : 'Creep my rivals'}
-                    </Button>
-                </div>
-                <div id="website-note" aria-live="polite" className="mt-3">
-                    {message ? (
-                        <InputError message={message} />
-                    ) : (
-                        <p className="text-[0.9375rem] text-ink-soft">
-                            Free. No account, no API key.
+            <div ref={box}>
+                {isRunning ? (
+                    <div className="flex flex-wrap items-center justify-between gap-x-6 gap-y-3 bg-ink px-5 py-4 text-paper-lit">
+                        <p className="min-w-0 wrap-anywhere">
+                            Still creeping {creep.website}
                         </p>
-                    )}
-                </div>
-            </form>
+                        <Button size="sm" variant="secondary" onClick={reopen}>
+                            Watch
+                        </Button>
+                    </div>
+                ) : (
+                    <form
+                        onSubmit={submit}
+                        noValidate
+                        className="flex flex-col gap-3 sm:flex-row"
+                    >
+                        <label htmlFor="website" className="sr-only">
+                            Your website
+                        </label>
+                        <Input
+                            id="website"
+                            name="website"
+                            type="text"
+                            inputMode="url"
+                            autoComplete="url"
+                            autoCapitalize="none"
+                            spellCheck={false}
+                            placeholder="yourcompany.com"
+                            value={form.data.website}
+                            onChange={(event) =>
+                                form.setData('website', event.target.value)
+                            }
+                            aria-invalid={message ? true : undefined}
+                            aria-describedby="website-note"
+                            className="h-14 px-4 text-lg sm:flex-1 md:text-lg"
+                        />
+                        <Button
+                            type="submit"
+                            size="lg"
+                            className="h-14 px-8"
+                            disabled={form.processing}
+                        >
+                            {form.processing ? 'Starting…' : 'Creep my rivals'}
+                        </Button>
+                    </form>
+                )}
+            </div>
+
+            <div id="website-note" aria-live="polite" className="mt-3 mb-14">
+                {message ? (
+                    <InputError message={message} />
+                ) : creep?.status === 'succeeded' ? (
+                    <p className="text-[0.9375rem] text-ink-soft">
+                        Your creep of {creep.website} is ready.{' '}
+                        <button
+                            type="button"
+                            onClick={reopen}
+                            className="cursor-pointer font-medium text-ribbon underline decoration-rule underline-offset-4 hover:decoration-ribbon"
+                        >
+                            Read it again
+                        </button>
+                    </p>
+                ) : (
+                    <p className="text-[0.9375rem] text-ink-soft">
+                        {isRunning
+                            ? 'It carries on while you look around.'
+                            : 'Free. No account, no API key.'}
+                    </p>
+                )}
+            </div>
 
             {children}
+
+            {creep && run && (
+                <CreepScreen
+                    creep={creep}
+                    open={run.open}
+                    origin={origin}
+                    startedAt={run.startedAt}
+                    signUp={signUp}
+                    onClose={close}
+                    onStartOver={startOver}
+                    onCloseAutoFocus={(event) => {
+                        event.preventDefault();
+                        box.current
+                            ?.querySelector<HTMLElement>('input, button')
+                            ?.focus({ preventScroll: true });
+                    }}
+                />
+            )}
         </>
     );
 }
@@ -294,127 +361,4 @@ async function fetchCreep(id: string): Promise<SampleCreep | null> {
     } catch {
         return null;
     }
-}
-
-/** What Creeper is doing right now, in its own voice. */
-function RunningCreep({ creep }: { creep: SampleCreep }) {
-    const elapsed = useElapsedSeconds();
-    const found = creep.competitors;
-
-    return (
-        <div>
-            <Terminal caret className="min-h-46 px-0">
-                <Prompt>creeper digest {creep.website}</Prompt>
-                {'\n  reading your website'}
-                {'\n  finding competitors '}
-                {found && (
-                    <>
-                        <Ok>......... {found.length} found</Ok>
-                        {found.map((rival) => (
-                            <span key={rival.subject}>
-                                {'\n    '}
-                                <Emitted>{rival.name}</Emitted>
-                                {rival.url && `  ${hostOf(rival.url)}`}
-                            </span>
-                        ))}
-                        {'\n  searching the web for each one '}
-                    </>
-                )}
-            </Terminal>
-
-            <p role="status" className="sr-only">
-                {found
-                    ? `Found ${found.length} competitors. Looking up what they have been doing.`
-                    : `Finding who ${creep.website} competes with.`}
-            </p>
-
-            <p className="mt-6 text-[0.9375rem] text-ink-soft">
-                This is a real run, so it takes a little while. Keep this page
-                open.{' '}
-                <span className="font-mono text-[0.8125rem] tabular-nums">
-                    {elapsed}s
-                </span>
-            </p>
-        </div>
-    );
-}
-
-function useElapsedSeconds(): number {
-    const [seconds, setSeconds] = useState(0);
-
-    useEffect(() => {
-        const startedAt = Date.now();
-        const timer = setInterval(
-            () => setSeconds(Math.round((Date.now() - startedAt) / 1000)),
-            1000,
-        );
-
-        return () => clearInterval(timer);
-    }, []);
-
-    return seconds;
-}
-
-/** The creep itself, and the way to get one every morning. */
-function FinishedCreep({
-    creep,
-    signUpLabel,
-    onStartOver,
-}: {
-    creep: SampleCreep;
-    signUpLabel: string;
-    onStartOver: () => void;
-}) {
-    const report = useRef<HTMLDivElement>(null);
-
-    useReadTracking(report, creep);
-
-    const trackSource = (event: MouseEvent): void => {
-        if ((event.target as Element).closest('a')) {
-            trackEvent('sample-creep-source-opened', {
-                website: creep.website,
-            });
-        }
-    };
-
-    return (
-        <div>
-            <div className="flex flex-wrap items-baseline justify-between gap-x-4 gap-y-1 border-t border-rule pt-5 pb-7">
-                <Eyebrow>Today's creep</Eyebrow>
-                <Eyebrow tone="muted">{creep.website}</Eyebrow>
-            </div>
-            <div ref={report} onClickCapture={trackSource}>
-                {creep.report && (
-                    <DigestReportView
-                        report={{ ...creep.report, notes: null }}
-                        competitors={creep.competitors ?? []}
-                    />
-                )}
-            </div>
-
-            <div className="mt-10">
-                <p className="mb-5 max-w-[34rem] text-ink-soft">
-                    Sign up and this lands in your inbox every morning, or once
-                    a week, for the competitors you pick.
-                </p>
-                <div className="flex flex-wrap gap-3">
-                    <Button asChild size="lg">
-                        <Link
-                            href={login()}
-                            onClick={() =>
-                                trackEvent('sample-creep-signup-clicked', {
-                                    website: creep.website,
-                                })
-                            }
-                        >
-                            {signUpLabel}
-                        </Link>
-                    </Button>
-                    <Button size="lg" variant="secondary" onClick={onStartOver}>
-                        Creep another website
-                    </Button>
-                </div>
-            </div>
-        </div>
-    );
 }

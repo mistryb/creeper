@@ -264,7 +264,47 @@
     }
 }
 
+/* A line of type coming up from behind its own baseline. */
+@keyframes creep-rise {
+    from {
+        transform: translate3d(0, 105%, 0);
+    }
+}
+
+/* The finished creep, fed up over the night like paper out of a printer. */
+@keyframes creep-feed {
+    from {
+        transform: translate3d(0, 100%, 0);
+    }
+}
+
 @layer components {
+    .creep-rise {
+        animation: creep-rise 900ms cubic-bezier(0.22, 1, 0.36, 1) backwards;
+    }
+
+    .creep-feed {
+        animation: creep-feed 1100ms cubic-bezier(0.22, 1, 0.36, 1) backwards;
+    }
+
+    /* The sprocket holes down the edge of continuous printer paper. */
+    .sprocket-holes {
+        background: radial-gradient(
+                circle at center,
+                var(--color-greenbar) 0 4.5px,
+                var(--color-rule) 5px 5.5px,
+                transparent 6px
+            )
+            center top / 100% 2rem repeat-y;
+    }
+
+    @media (prefers-reduced-motion: reduce) {
+        .creep-rise,
+        .creep-feed {
+            animation: none;
+        }
+    }
+
     /*
      * The pricing receipt, torn off a roll at both ends. The mask replaces a
      * border, so the drop shadow lives on the wrapper instead.
