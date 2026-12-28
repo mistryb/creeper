@@ -264,13 +264,13 @@ describe('running one', function () {
         SampleDiscoveryAgent::fake([sampleDiscovery()]);
         SampleDigestAgent::fake([sampleReport()]);
 
-        expect(buildSample()->model)->toBe('claude-haiku-5-5');
+        expect(buildSample()->model)->toBe('anthropic/claude-haiku-5.5');
 
-        SampleDiscoveryAgent::assertPrompted(fn (AgentPrompt $prompt): bool => $prompt->model === 'claude-haiku-5-5'
+        SampleDiscoveryAgent::assertPrompted(fn (AgentPrompt $prompt): bool => $prompt->model === 'anthropic/claude-haiku-5.5'
             && $prompt->contains('https://northwind.example')
             && $prompt->contains('No website could be read'));
 
-        SampleDigestAgent::assertPrompted(fn (AgentPrompt $prompt): bool => $prompt->model === 'claude-haiku-5-5'
+        SampleDigestAgent::assertPrompted(fn (AgentPrompt $prompt): bool => $prompt->model === 'anthropic/claude-haiku-5.5'
             && $prompt->contains('Sells analytics to small teams.')
             && $prompt->contains('subject: competitor:2')
             && $prompt->contains('From '.now()->subDay()->toFormattedDateString()));
@@ -285,7 +285,7 @@ describe('running one', function () {
 
     it('spends the owner\'s newest key for the provider, only for the length of the call', function () {
         $owner = paySampleCreeps()->user;
-        $newest = ApiKey::factory()->for($owner)->value('sk-ant-api03-sample-secret-wxyz')->create();
+        $newest = ApiKey::factory()->for($owner)->provider(CreepProvider::OpenRouter)->value('sk-or-v1-sample-secret-wxyz')->create();
         ApiKey::factory()->for($owner)->provider(CreepProvider::OpenAi)->create();
 
         $during = null;
@@ -298,7 +298,7 @@ describe('running one', function () {
 
         buildSample();
 
-        expect($during)->toBe('sk-ant-api03-sample-secret-wxyz')
+        expect($during)->toBe('sk-or-v1-sample-secret-wxyz')
             ->and(config("ai.providers.creep_key_{$newest->id}"))->toBeNull();
     });
 
@@ -380,8 +380,40 @@ describe('running one', function () {
  * What a run would actually send. The agents are faked everywhere else, so
  * this is the one place a request body is looked at.
  */
-it('asks anthropic for structured output with a hard cap on searches', function () {
+it('asks openrouter for structured output with a hard cap on cheap searches', function () {
     paySampleCreeps();
+
+    Http::fake([
+        'openrouter.ai/*' => Http::sequence()
+            ->push(['model' => 'anthropic/claude-haiku-5.5', 'choices' => [['message' => ['content' => json_encode(sampleDiscovery())], 'finish_reason' => 'stop']], 'usage' => ['prompt_tokens' => 100, 'completion_tokens' => 10]])
+            ->push(['model' => 'anthropic/claude-haiku-5.5', 'choices' => [['message' => ['content' => json_encode(sampleReport())], 'finish_reason' => 'stop']], 'usage' => ['prompt_tokens' => 200, 'completion_tokens' => 20]]),
+        '*' => Http::response('', 404),
+    ]);
+
+    $creep = SampleCreep::factory()->create(['host' => 'northwind.example', 'url' => 'https://northwind.example']);
+    app(BuildSampleCreep::class)->handle($creep);
+
+    expect($creep->status)->toBe(RunStatus::Succeeded)
+        ->and($creep->prompt_tokens)->toBe(300)
+        ->and($creep->completion_tokens)->toBe(30);
+
+    $sent = Http::recorded(fn ($request): bool => str_contains($request->url(), 'openrouter'))->map(fn ($pair) => $pair[0]->data())->values();
+
+    expect($sent)->toHaveCount(2)
+        ->and($sent->pluck('model')->unique()->all())->toBe(['anthropic/claude-haiku-5.5'])
+        ->and($sent->pluck('tools')->all())->toBe([
+            [['type' => 'openrouter:web_search', 'parameters' => ['max_uses' => 3, 'engine' => 'parallel', 'mode' => 'fast']]],
+            [['type' => 'openrouter:web_search', 'parameters' => ['max_uses' => 6, 'engine' => 'parallel', 'mode' => 'fast']]],
+        ])
+        ->and($sent->pluck('max_tokens')->all())->toBe([8000, 16000])
+        ->and($sent[0]['response_format']['json_schema']['schema']['required'])->toContain('company', 'competitors')
+        ->and($sent[0])->not->toHaveKey('temperature');
+});
+
+it('still runs on an anthropic key, which is not told about search engines', function () {
+    $owner = paySampleCreeps()->user;
+    ApiKey::factory()->for($owner)->create();
+    config(['sample.provider' => 'anthropic', 'sample.model' => 'claude-haiku-5-5']);
 
     Http::fake([
         'api.anthropic.com/*' => Http::sequence()
@@ -393,16 +425,9 @@ it('asks anthropic for structured output with a hard cap on searches', function 
     $creep = SampleCreep::factory()->create(['host' => 'northwind.example', 'url' => 'https://northwind.example']);
     app(BuildSampleCreep::class)->handle($creep);
 
-    expect($creep->status)->toBe(RunStatus::Succeeded)
-        ->and($creep->prompt_tokens)->toBe(300)
-        ->and($creep->completion_tokens)->toBe(30);
-
     $sent = Http::recorded(fn ($request): bool => str_contains($request->url(), 'anthropic'))->map(fn ($pair) => $pair[0]->data())->values();
 
-    expect($sent)->toHaveCount(2)
-        ->and($sent->pluck('model')->unique()->all())->toBe(['claude-haiku-5-5'])
+    expect($creep->status)->toBe(RunStatus::Succeeded)
         ->and($sent->pluck('tools.0.max_uses')->all())->toBe([3, 6])
-        ->and($sent->pluck('max_tokens')->all())->toBe([8000, 16000])
-        ->and($sent[0]['output_config']['format']['schema']['required'])->toContain('company', 'competitors')
-        ->and($sent[0])->not->toHaveKey('temperature');
+        ->and($sent[0]['tools'][0])->not->toHaveKey('engine');
 });
