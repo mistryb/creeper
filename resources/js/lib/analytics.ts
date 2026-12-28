@@ -22,12 +22,14 @@ export type AnalyticsEvent =
     | 'sample-creep-requested'
     /** Turned away by a limit; `limit` says which. */
     | 'sample-creep-limited'
-    /** A run this visitor waited for finished; `seconds` is how long it took. */
+    /** A run this visitor waited for finished; `seconds` is how long it
+     * took and `waited` is that plus its time in the queue. */
     | 'sample-creep-completed'
+    /** Both times are left out when the run died without finishing. */
     | 'sample-creep-failed'
-    /** Read this far down: `percent` is 25, 50, 75 or 100. */
+    /** Read this far down: `percent` is '25', '50', '75' or '100', as text. */
     | 'sample-creep-read'
-    /** Spent this long reading: `seconds` is 10, 30, 60, 120 or 300. */
+    /** Spent this long reading: `seconds` is '10' to '300', as text. */
     | 'sample-creep-read-time'
     | 'sample-creep-source-opened'
     /** Scrolled as far as the pitch at the end of the creep. */

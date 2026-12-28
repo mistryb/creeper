@@ -119,4 +119,14 @@ class SampleCreep extends Model
             ? null
             : (int) round($this->started_at->diffInSeconds($this->finished_at, true));
     }
+
+    /**
+     * How long the visitor waited: the run, and the queue in front of it.
+     */
+    public function waited(): ?int
+    {
+        return $this->created_at === null || $this->finished_at === null
+            ? null
+            : (int) round($this->created_at->diffInSeconds($this->finished_at, true));
+    }
 }

@@ -72,6 +72,7 @@ function trackOutcome(creep: SampleCreep, fresh: boolean): void {
         trackEventOnce(creep.id, 'sample-creep-completed', {
             website: creep.website,
             seconds: creep.seconds ?? 0,
+            waited: creep.waited ?? 0,
             competitors: creep.competitors?.length ?? 0,
             developments:
                 creep.report?.competitors.reduce(
@@ -82,9 +83,12 @@ function trackOutcome(creep: SampleCreep, fresh: boolean): void {
     }
 
     if (creep.status === 'failed') {
+        // A run whose worker died never finished, so it has no time to give;
+        // a zero would drag the average down.
         trackEventOnce(creep.id, 'sample-creep-failed', {
             website: creep.website,
-            seconds: creep.seconds ?? 0,
+            ...(creep.seconds === null ? {} : { seconds: creep.seconds }),
+            ...(creep.waited === null ? {} : { waited: creep.waited }),
         });
     }
 }

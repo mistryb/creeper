@@ -365,7 +365,19 @@ describe('running one', function () {
     it('tells the page a run nobody is working on is over', function () {
         $creep = SampleCreep::factory()->running()->create(['created_at' => now()->subMinutes(11)]);
 
-        $this->getJson(route('sample-creeps.show', $creep))->assertJsonPath('status', 'failed');
+        // No time either: nobody knows how long it ran, and Umami is told so.
+        $this->getJson(route('sample-creeps.show', $creep))
+            ->assertJsonPath('status', 'failed')
+            ->assertJsonPath('seconds', null)
+            ->assertJsonPath('waited', null);
+    });
+
+    it('tells the run apart from the wait for a worker', function () {
+        $creep = SampleCreep::factory()->succeeded()->create(['created_at' => now()->subSeconds(60)]);
+
+        $this->getJson(route('sample-creeps.show', $creep))
+            ->assertJsonPath('seconds', 42)
+            ->assertJsonPath('waited', 60);
     });
 
     it('leaves room for both model calls inside the job, and the job inside the queue', function () {
@@ -374,6 +386,42 @@ describe('running one', function () {
         expect(2 * config('sample.timeout') + config('digest.fetch.fetch_timeout'))->toBeLessThan($job->timeout)
             ->and($job->timeout)->toBeLessThan(config('queue.connections.database.retry_after'));
     });
+});
+
+/*
+ * What Umami can make of a creep being read. Asserted against the source
+ * because the React page is never rendered by the test suite.
+ */
+it('sends reading milestones as text, which umami counts instead of averaging', function () {
+    $hook = file_get_contents(resource_path('js/hooks/use-read-tracking.ts'));
+
+    expect($hook)
+        ->toContain('percent: String(depth)')
+        ->toContain('seconds: String(seconds)');
+});
+
+it('carries reading time over a reload', function () {
+    $hook = file_get_contents(resource_path('js/hooks/use-read-tracking.ts'));
+
+    expect($hook)
+        ->toContain('let seconds = recallSeconds(spent)')
+        ->toContain('rememberSeconds(spent, seconds)');
+});
+
+it('gives umami no time for a run that never finished', function () {
+    $form = file_get_contents(resource_path('js/components/marketing/sample-creep.tsx'));
+
+    expect($form)
+        ->toContain('...(creep.seconds === null ? {} : { seconds: creep.seconds })')
+        ->toContain('...(creep.waited === null ? {} : { waited: creep.waited })');
+});
+
+it('counts the offer as seen on a screen much shorter than it', function () {
+    $screen = file_get_contents(resource_path('js/components/marketing/creep-screen.tsx'));
+
+    expect($screen)
+        ->toContain("rootMargin: '0px 0px -33% 0px'")
+        ->not->toContain('threshold');
 });
 
 /*

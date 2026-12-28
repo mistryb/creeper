@@ -36,6 +36,7 @@ class SampleCreepResource extends JsonResource
             'report' => $this->report,
             'error' => $status === RunStatus::Failed ? $this->apology() : null,
             'seconds' => $this->seconds(),
+            'waited' => $this->waited(),
         ];
     }
 
