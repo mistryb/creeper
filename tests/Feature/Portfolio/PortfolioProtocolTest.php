@@ -3,6 +3,7 @@
 namespace Tests\Feature\Portfolio;
 
 use App\Mcp\Portfolio\Contract;
+use App\Mcp\Portfolio\PortfolioServer;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Str;
 use PHPUnit\Framework\AssertionFailedError;
@@ -66,6 +67,25 @@ class PortfolioProtocolTest extends TestCase
 
             $response->assertStatus(401)->assertHeader('WWW-Authenticate', 'Bearer')->assertExactJson(['message' => 'Unauthorized.']);
         }
+    }
+
+    public function test_an_app_can_have_no_route_at_all_until_there_is_a_token(): void
+    {
+        foreach ([null, '', '   '] as $nothing) {
+            config(['portfolio.token' => $nothing]);
+            PortfolioServer::mount('mcp/optional', onlyWithToken: true);
+            $this->assertFalse($this->hasRoute('mcp/optional'));
+        }
+
+        // Too short is a mistake to be told about, not a server that is off.
+        config(['portfolio.token' => 'short']);
+        PortfolioServer::mount('mcp/optional', onlyWithToken: true);
+        $body = json_encode(['jsonrpc' => '2.0', 'id' => 1, 'method' => 'tools/list']);
+        $this->sendRaw($body, ['Authorization' => 'Bearer short'], '/mcp/optional')->assertStatus(401);
+
+        $this->usePortfolioToken();
+        $this->sendRaw($body, ['Authorization' => "Bearer {$this->token}"], '/mcp/optional')->assertOk();
+        $this->sendRaw($body, uri: '/mcp/optional')->assertStatus(401);
     }
 
     public function test_the_token_is_only_read_from_the_header(): void
@@ -208,6 +228,7 @@ class PortfolioProtocolTest extends TestCase
         $this->rpc('initialize', ['protocolVersion' => '2025-06-18', 'capabilities' => (object) [], 'clientInfo' => ['name' => 'test', 'version' => '1']])
             ->assertOk()
             ->assertJsonPath('result.protocolVersion', '2025-06-18')
+            ->assertJsonPath('result.serverInfo.name', 'Example App portfolio')
             ->assertJsonPath('result.capabilities', ['tools' => ['listChanged' => false]]);
 
         $response = $this->sendRaw('{"jsonrpc":"2.0","method":"notifications/initialized"}', ['Authorization' => "Bearer {$this->token}"]);

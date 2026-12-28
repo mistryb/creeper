@@ -48,9 +48,17 @@ final class PortfolioServer extends Server
     /**
      * Register the endpoint. Call it from routes/ai.php, which has no
      * session, CSRF or login middleware.
+     *
+     * With $onlyWithToken there is no route at all while PORTFOLIO_MCP_TOKEN is empty, so the
+     * address answers like any other unknown one. For an app that other people install. Cached
+     * routes keep the state of when they were cached: cache them again after setting the token.
      */
-    public static function mount(string $uri = 'mcp/portfolio'): void
+    public static function mount(string $uri = 'mcp/portfolio', bool $onlyWithToken = false): void
     {
+        if ($onlyWithToken && trim((string) config('portfolio.token')) === '') {
+            return;
+        }
+
         // As group middleware the token check runs before anything the package adds to the route,
         // which would otherwise answer some requests before they are authenticated.
         Route::middleware(AuthenticatePortfolio::class)->group(function () use ($uri) {
@@ -69,7 +77,7 @@ final class PortfolioServer extends Server
 
     protected function boot(): void
     {
-        $this->name = config('app.name').' portfolio';
+        $this->name = app(config('portfolio.definition'))->app()['name'].' portfolio';
         $this->version = Contract::version();
 
         // Tools only: no resources, prompts or event streams.

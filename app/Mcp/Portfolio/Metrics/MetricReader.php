@@ -29,19 +29,24 @@ final class MetricReader
      */
     public function total(Metric $metric, Period $period): array
     {
-        return $this->whyNot($metric, $period, $period->end, false)
+        return $this->whyNot($metric, $period, $period->end)
             ?? $this->attempt(fn () => $metric->whyWithheld() ?? $this->result($metric, $this->values($metric, [['from' => $period->start, 'to' => $period->end]])[0]));
     }
 
     /**
-     * The metric for the whole period, and one point per bucket.
+     * The metric for the whole period, and one point per bucket. When only the current state is stored there are no points.
      *
      * @return array{result: array<string, mixed>, points: list<array<string, mixed>>}
      */
     public function series(Metric $metric, Period $period, string $size): array
     {
         $buckets = $period->buckets($size);
-        $whyNot = $this->whyNot($metric, $period, $buckets[0]['to'], true);
+
+        if ($metric->isCurrentOnly()) {
+            return ['result' => $this->total($metric, $period), 'points' => []];
+        }
+
+        $whyNot = $this->whyNot($metric, $period, $buckets[0]['to']);
 
         if ($whyNot !== null) {
             return ['result' => $whyNot, 'points' => []];
@@ -71,7 +76,7 @@ final class MetricReader
      * @param  CarbonImmutable  $firstState  The earliest moment a snapshot has to be known for.
      * @return array<string, mixed>|null
      */
-    private function whyNot(Metric $metric, Period $period, CarbonImmutable $firstState, bool $series): ?array
+    private function whyNot(Metric $metric, Period $period, CarbonImmutable $firstState): ?array
     {
         if ($metric->whyUnavailable() !== null) {
             return $metric->whyUnavailable();
@@ -79,8 +84,8 @@ final class MetricReader
 
         $past = $period->end->lessThan(Time::now()->subSeconds(Contract::limit('current_only_tolerance_seconds')));
 
-        if ($metric->isCurrentOnly() && ($series || $past)) {
-            return $this->noHistory('Only the current state is stored, so this can only be answered for a period that ends now, and not over time.');
+        if ($metric->isCurrentOnly() && $past) {
+            return $this->noHistory('Only the current state is stored, so this can only be answered for a period that ends now.');
         }
 
         $needs = $metric->aggregation() === 'snapshot' ? $firstState : $period->start;
@@ -154,12 +159,13 @@ final class MetricReader
         $values = array_fill(0, count($buckets), []);
 
         foreach ($this->currencies($metric) as $currency) {
+            $perMinorUnit = $metric->storedPerMinorUnit($currency);
             $running = $this->runningTotals(array_map(fn (array $byCurrency) => $byCurrency[$currency] ?? 0, $stored));
             $before = 0;
 
             foreach ($running as $index => $amount) {
                 // Round the running total, not each bucket, so rounded buckets still add up to the rounded total.
-                $rounded = (int) round($amount / $metric->storedPerMinorUnit);
+                $rounded = (int) round($amount / $perMinorUnit);
                 $values[$index][$currency] = $snapshot ? $rounded : $rounded - $before;
                 $before = $rounded;
             }
@@ -177,21 +183,22 @@ final class MetricReader
     private function stored(Metric $metric, array $buckets): array
     {
         $values = array_fill(0, count($buckets), []);
-        $inner = array_map(fn (array $bucket) => Time::stored($bucket['from'], $this->timezone), array_slice($buckets, 1));
 
         foreach ($metric->rows() as $rows) {
+            $stored = fn (CarbonImmutable $time) => $rows->onDate ? Time::day($time) : Time::stored($time, $this->timezone);
+            $inner = array_map(fn (array $bucket) => $stored($bucket['from']), array_slice($buckets, 1));
             $query = $this->query($rows);
             $wrap = $query->getGrammar()->wrap(...);
 
             // A snapshot counts everything that began before the end, however long ago.
             if ($rows->at !== null && $metric->aggregation() !== 'snapshot') {
-                $query->where($rows->at, '>=', Time::stored($buckets[0]['from'], $this->timezone));
+                $query->where($rows->at, '>=', $stored($buckets[0]['from']));
             }
 
             // Someone whose only stored visit is after `end` may well have been here before it too, so
             // the latest visit is taken as is. `end` is at most five minutes ago.
             if ($rows->at !== null && ! $metric->isCurrentOnly()) {
-                $query->where($rows->at, '<', Time::stored($buckets[count($buckets) - 1]['to'], $this->timezone));
+                $query->where($rows->at, '<', $stored($buckets[count($buckets) - 1]['to']));
             }
 
             $bindings = [];
@@ -249,7 +256,7 @@ final class MetricReader
 
         foreach ($metric->rows() as $rows) {
             if ($rows->currency === null) {
-                $currencies[] = $metric->currency;
+                $currencies[] = $metric->currency();
 
                 continue;
             }
@@ -259,7 +266,7 @@ final class MetricReader
             }
         }
 
-        $currencies = array_values(array_unique($currencies ?: [$metric->currency]));
+        $currencies = array_values(array_unique($currencies ?: [$metric->currency()]));
         sort($currencies);
 
         return $currencies;
@@ -269,7 +276,7 @@ final class MetricReader
     {
         $code = strtoupper(trim((string) $stored));
 
-        return $code === '' ? $metric->currency : $code;
+        return $code === '' ? $metric->currency() : $code;
     }
 
     /**

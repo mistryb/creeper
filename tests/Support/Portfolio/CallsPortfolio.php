@@ -3,6 +3,7 @@
 namespace Tests\Support\Portfolio;
 
 use App\Mcp\Portfolio\Contract;
+use Illuminate\Support\Facades\Route;
 use Illuminate\Testing\TestResponse;
 use Opis\JsonSchema\Errors\ErrorFormatter;
 use Opis\JsonSchema\Validator;
@@ -19,6 +20,16 @@ trait CallsPortfolio
     protected function usePortfolioToken(): void
     {
         config(['portfolio.token' => $this->token]);
+
+        // An app that mounts the route only with a token has none yet, so read its routes again.
+        if (! $this->hasRoute('mcp/portfolio')) {
+            Route::group([], base_path('routes/ai.php'));
+        }
+    }
+
+    protected function hasRoute(string $uri): bool
+    {
+        return collect(Route::getRoutes()->getRoutes())->contains(fn (\Illuminate\Routing\Route $route) => $route->uri() === $uri);
     }
 
     /**

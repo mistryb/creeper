@@ -16,7 +16,7 @@ use Illuminate\Support\Facades\Schema;
  */
 class ExamplePortfolio extends PortfolioDefinition
 {
-    public const TABLES = ['example_people', 'example_payments', 'example_refunds', 'example_visits', 'example_usage', 'example_articles'];
+    public const TABLES = ['example_people', 'example_payments', 'example_refunds', 'example_visits', 'example_usage', 'example_bills', 'example_articles'];
 
     public static function createTables(): void
     {
@@ -53,6 +53,13 @@ class ExamplePortfolio extends PortfolioDefinition
             $table->id();
             $table->bigInteger('units');
             $table->timestamp('used_at')->nullable();
+        });
+
+        Schema::create('example_bills', function (Blueprint $table) {
+            $table->id();
+            $table->decimal('total', 10, 2);
+            $table->string('currency')->nullable();
+            $table->date('billed_on');
         });
 
         Schema::create('example_articles', function (Blueprint $table) {
@@ -104,6 +111,9 @@ class ExamplePortfolio extends PortfolioDefinition
                 ->availableFrom('2026-01-10'),
             Metric::money('usage', 'Usage', 'Stored in hundredths of a cent.', 'USD', 100)
                 ->sum(fn () => DB::table('example_usage'), 'used_at', 'units'),
+            // Whole dollars and yen, by date, in a currency that is a setting.
+            Metric::money('billed', 'Billed', 'Bills by date.', fn () => DB::table('example_people')->value('plan') ?? 'CAD', fn (string $currency) => $currency === 'JPY' ? 1 : 0.01)
+                ->sum(fn () => DB::table('example_bills'), 'billed_on', 'total', 'currency', onDate: true),
             Metric::count('paying_now', 'Paying now', 'People on the paid plan.')
                 // An extra column with a binding, as withCount() adds, must not get in the way.
                 ->currentSnapshot(fn () => DB::table('example_people')->selectRaw('id, ? as label', ['x'])->where('plan', 'paid')),

@@ -221,6 +221,10 @@ class PortfolioMetricsTest extends TestCase
 
         foreach (['users_active', 'paying_now'] as $metric) {
             $answer = $this->tool('metrics_timeseries', ['metric' => $metric]);
+            $this->assertSame(2, $answer['result']['value']);
+            $this->assertSame([], $answer['points']);
+
+            $answer = $this->tool('metrics_timeseries', ['metric' => $metric, 'end' => '2026-03-18T14:00:08Z']);
             $this->assertSame('no_history', $answer['result']['reason']);
             $this->assertSame([], $answer['points']);
         }
@@ -272,6 +276,40 @@ class PortfolioMetricsTest extends TestCase
         $this->assertSame(-3, $this->tool('metrics_timeseries', ['metric' => 'usage'])['result']['amounts'][0]['amount_minor']);
     }
 
+    public function test_a_date_counts_as_midnight_utc_whatever_the_timezone(): void
+    {
+        DB::table('example_bills')->insert(array_map(fn (string $date) => ['total' => 1, 'currency' => 'CAD', 'billed_on' => $date], ['2026-01-31', '2026-02-01', '2026-03-01']));
+
+        foreach (['UTC', 'America/Toronto', 'Asia/Tokyo'] as $timezone) {
+            config(['app.timezone' => $timezone]);
+            $cents = fn (array $arguments) => array_map(
+                fn (array $point) => $point['amounts'][0]['amount_minor'],
+                $this->tool('metrics_timeseries', ['metric' => 'billed', ...$arguments])['points'],
+            );
+
+            $this->assertSame([100, 100, 100], $cents(['bucket' => 'month', 'start' => '2026-01-01', 'end' => '2026-03-02']), $timezone);
+            $this->assertSame([100, 0], $cents(['start' => '2026-02-01', 'end' => '2026-02-03']), $timezone);
+            // Midnight is over by the time this one starts, and not yet there when the other ends.
+            $this->assertSame([0], $cents(['start' => '2026-02-01T00:00:01Z', 'end' => '2026-02-02']), $timezone);
+            $this->assertSame([100, 100], $cents(['start' => '2026-01-31', 'end' => '2026-02-01T00:00:01Z']), $timezone);
+        }
+    }
+
+    public function test_the_default_currency_can_be_a_setting_and_have_no_cents(): void
+    {
+        $billed = fn () => $this->tool('metrics_timeseries', ['metric' => 'billed'])['result']['amounts'];
+        $this->assertSame([['currency' => 'CAD', 'amount_minor' => 0]], $billed());
+
+        DB::table('example_people')->insert(['plan' => 'JPY']);
+        $this->assertSame([['currency' => 'JPY', 'amount_minor' => 0]], $billed());
+
+        DB::table('example_bills')->insert([
+            ['total' => 1500, 'currency' => null, 'billed_on' => '2026-03-01'],
+            ['total' => 12.34, 'currency' => 'USD', 'billed_on' => '2026-03-01'],
+        ]);
+        $this->assertSame([['currency' => 'JPY', 'amount_minor' => 1500], ['currency' => 'USD', 'amount_minor' => 1234]], $billed());
+    }
+
     public function test_an_unavailable_metric_is_never_zero(): void
     {
         $answer = $this->tool('metrics_timeseries', ['metric' => 'downloads']);
@@ -282,28 +320,17 @@ class PortfolioMetricsTest extends TestCase
 
     public function test_a_total_about_too_few_people_is_withheld(): void
     {
-        $given = function (): array {
-            $portfolio = new class extends ExamplePortfolio
-            {
-                public function keyMetric(): string
-                {
-                    return 'given';
-                }
-            };
-            config(['portfolio.definition' => $portfolio::class]);
-
-            return $this->tool('metrics_overview')['key_metric']['result'];
-        };
         $payment = ['amount' => 5100, 'currency' => 'USD', 'paid_at' => '2026-03-01 10:00:00'];
         DB::table('example_payments')->insert([$payment, $payment]);
 
-        $this->assertSame(['status' => 'unavailable', 'reason' => 'not_exposed', 'message' => 'Shown from three payments on.'], $given());
+        $answer = $this->tool('metrics_timeseries', ['metric' => 'given']);
+        $this->assertSame(['status' => 'unavailable', 'reason' => 'not_exposed', 'message' => 'Shown from three payments on.'], $answer['result']);
 
         DB::table('example_payments')->insert($payment);
 
-        $this->assertSame([['currency' => 'USD', 'amount_minor' => 15300]], $given()['amounts']);
-        // Never over time, where a day can hold one payment.
-        $this->assertSame('no_history', $this->tool('metrics_timeseries', ['metric' => 'given'])['result']['reason']);
+        $answer = $this->tool('metrics_timeseries', ['metric' => 'given']);
+        $this->assertSame([['currency' => 'USD', 'amount_minor' => 15300]], $answer['result']['amounts']);
+        $this->assertSame([], $answer['points']);
     }
 
     public function test_only_a_current_total_can_be_withheld_by_a_check(): void

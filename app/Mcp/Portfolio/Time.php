@@ -47,4 +47,13 @@ final class Time
     {
         return $time->setTimezone($timezone)->format('Y-m-d H:i:s');
     }
+
+    /**
+     * The same for a column that holds a date without a time. A date is its midnight, so a time
+     * later in the day means from the next date on.
+     */
+    public static function day(CarbonImmutable $time): string
+    {
+        return ($time->equalTo($time->startOfDay()) ? $time : $time->addDay())->format('Y-m-d');
+    }
 }

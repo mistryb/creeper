@@ -6,7 +6,6 @@ use App\Mcp\Portfolio\Input;
 use App\Mcp\Portfolio\PortfolioException;
 use App\Mcp\Portfolio\Sql;
 use App\Mcp\Portfolio\Time;
-use Carbon\CarbonImmutable;
 use Illuminate\Contracts\Database\Query\Builder;
 
 /**
@@ -169,16 +168,8 @@ final class RecordReader
             }
 
             $time = Time::parse($value[$bound], "{$input}.{$bound}");
-            $query->where($field->columnName(), $operator, $field->type === 'date' ? $this->day($time) : Time::stored($time, $this->timezone));
+            $query->where($field->columnName(), $operator, $field->type === 'date' ? Time::day($time) : Time::stored($time, $this->timezone));
         }
-    }
-
-    /**
-     * A date is its midnight, so a time later in the day means from the next date on.
-     */
-    private function day(CarbonImmutable $time): string
-    {
-        return ($time->equalTo($time->startOfDay()) ? $time : $time->addDay())->format('Y-m-d');
     }
 
     private function sort(Builder $query, RecordType $type, string $sort): void

@@ -45,8 +45,8 @@ final class Metric
         public readonly string $name,
         public readonly string $definition,
         public readonly string $unit,
-        public readonly string $currency = '',
-        public readonly int|float $storedPerMinorUnit = 1,
+        private readonly string|Closure $currency = '',
+        private readonly int|float|Closure $storedPerMinorUnit = 1,
     ) {
         if (! Input::isKey($key)) {
             throw new LogicException("\"{$key}\" can't be a metric key.");
@@ -59,10 +59,12 @@ final class Metric
     }
 
     /**
-     * @param  string  $currency  The app's default currency, used for rows without a currency of their own.
-     * @param  int|float  $storedPerMinorUnit  How many stored units make one cent: 1 if amounts are stored in cents, 0.01 if in dollars.
+     * @param  string|Closure(): string  $currency  The app's default currency, used for rows without a currency of their own.
+     *                                              A closure if it is a setting in the database.
+     * @param  int|float|Closure(string): (int|float)  $storedPerMinorUnit  How many stored units make one cent: 1 if amounts are stored in cents,
+     *                                                                      0.01 if in dollars. A closure, given the currency, if that differs: a yen has no cents.
      */
-    public static function money(string $key, string $name, string $definition, string $currency, int|float $storedPerMinorUnit = 1): self
+    public static function money(string $key, string $name, string $definition, string|Closure $currency, int|float|Closure $storedPerMinorUnit = 1): self
     {
         return new self($key, $name, $definition, 'money', $currency, $storedPerMinorUnit);
     }
@@ -70,12 +72,13 @@ final class Metric
     /**
      * Rows that happened in the period, counted, or added up for money. Call
      * it again to add another table, such as refunds with a sign of -1.
+     * Set $onDate when $at holds a date without a time.
      *
      * @param  Closure(): (\Illuminate\Database\Eloquent\Builder<*>|\Illuminate\Database\Query\Builder)  $query
      */
-    public function sum(Closure $query, string $at, ?string $column = null, ?string $currency = null, int $sign = 1): self
+    public function sum(Closure $query, string $at, ?string $column = null, ?string $currency = null, int $sign = 1, bool $onDate = false): self
     {
-        return $this->read('sum', new Rows($query, $at, $column, $currency, $sign));
+        return $this->read('sum', new Rows($query, $at, $column, $currency, $sign, $onDate));
     }
 
     /**
@@ -94,12 +97,13 @@ final class Metric
 
     /**
      * Rows that existed at the end of the period, by the time each began.
+     * Set $onDate when $at holds a date without a time.
      *
      * @param  Closure(): (\Illuminate\Database\Eloquent\Builder<*>|\Illuminate\Database\Query\Builder)  $query
      */
-    public function snapshot(Closure $query, string $at, ?string $column = null, ?string $currency = null): self
+    public function snapshot(Closure $query, string $at, ?string $column = null, ?string $currency = null, bool $onDate = false): self
     {
-        return $this->read('snapshot', new Rows($query, $at, $column, $currency));
+        return $this->read('snapshot', new Rows($query, $at, $column, $currency, onDate: $onDate));
     }
 
     /**
@@ -166,6 +170,19 @@ final class Metric
     public function isCurrentOnly(): bool
     {
         return $this->currentOnly;
+    }
+
+    /**
+     * May ask the database, so only for when the value is read.
+     */
+    public function currency(): string
+    {
+        return $this->currency instanceof Closure ? ($this->currency)() : $this->currency;
+    }
+
+    public function storedPerMinorUnit(string $currency): int|float
+    {
+        return $this->storedPerMinorUnit instanceof Closure ? ($this->storedPerMinorUnit)($currency) : $this->storedPerMinorUnit;
     }
 
     public function startsAt(): ?CarbonImmutable

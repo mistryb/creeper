@@ -15,7 +15,7 @@ use App\Mcp\AppPortfolio;
 
 return [
 
-    // Random, at least 32 characters, used for nothing else. While it is unset or too short every request gets a 401.
+    // Random, at least 32 characters, used for nothing else. While it is unset or too short nobody gets in.
     'token' => env('PORTFOLIO_MCP_TOKEN'),
 
     // The one class that differs per app: app info, metrics and record types.
