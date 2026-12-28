@@ -8,6 +8,7 @@ use App\Models\User;
 use App\Providers\AppServiceProvider;
 use Illuminate\Support\Carbon;
 use Illuminate\Support\Facades\Queue;
+use Illuminate\Support\Facades\URL;
 use Laravel\Cashier\Console\WebhookCommand;
 
 describe('a self-hosted install', function () {
@@ -256,7 +257,9 @@ describe('the Stripe listener in php artisan dev', function () {
 
     it('forwards the events Cashier handles to its webhook', function () use ($listen) {
         enableBilling();
-        config(['app.url' => 'http://localhost:8001']);
+        // Not `app.url`: that is read once, at boot, before a test can set it.
+        URL::useOrigin('http://localhost:8001');
+        URL::forceScheme('http');
 
         expect($listen('/opt/homebrew/bin/stripe'))
             ->toStartWith("'/opt/homebrew/bin/stripe' listen")
