@@ -208,3 +208,33 @@ export type Digest = {
     finished_at: string | null;
     created_at: string | null;
 };
+
+/** A creep run for a visitor from the landing page. */
+export type SampleCreep = {
+    id: string;
+    /** The host asked for, without its `www.`. */
+    website: string;
+    status: RunStatus;
+    /** What the company calls itself. Null until it has been worked out. */
+    company: string | null;
+    /** Null until they have been looked for. */
+    competitors:
+        | (Pick<Competitor, 'subject' | 'name' | 'url'> & { reason: string })[]
+        | null;
+    report: DigestReport | null;
+    /** Something to tell the visitor. Null unless it failed. */
+    error: string | null;
+    /** How long the run took. Null until it finishes. */
+    seconds: number | null;
+};
+
+/** What comes back from asking for one. */
+export type SampleCreepReceipt = {
+    creep: SampleCreep;
+    /** False when today's creep of this website already existed. */
+    fresh: boolean;
+    /** How often this website has been asked for, by anybody. */
+    website_requests: number;
+    /** How often this visitor has asked, for anything. */
+    visitor_requests: number;
+};

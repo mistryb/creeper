@@ -5,10 +5,8 @@ namespace App\Actions;
 use App\Ai\Agents\CompetitorDiscoveryAgent;
 use App\Ai\ProviderFailure;
 use App\Ai\UserKeyProvider;
-use App\Fetching\DigestProfile;
+use App\Fetching\Homepage;
 use App\Fetching\PageDigest;
-use App\Fetching\PageFetcher;
-use App\Fetching\PageFetchFailed;
 use App\Models\Business;
 use App\Models\Competitor;
 use App\Models\CompetitorDiscovery;
@@ -32,7 +30,7 @@ use Throwable;
  */
 class DiscoverCompetitors
 {
-    public function __construct(private UserKeyProvider $keys) {}
+    public function __construct(private UserKeyProvider $keys, private Homepage $homepage) {}
 
     public function handle(CompetitorDiscovery $discovery): void
     {
@@ -47,7 +45,7 @@ class DiscoverCompetitors
 
         $discovery->markRunning();
 
-        $website = $this->readWebsite($business->url);
+        $website = $business->url === null ? null : $this->homepage->read($business->url);
         $model = $this->model();
 
         try {
@@ -137,37 +135,6 @@ class DiscoverCompetitors
         return $recorded;
     }
 
-    /**
-     * Read the company's website, if there is one worth reading.
-     *
-     * A website that cannot be read is not a reason to fail: the owner's
-     * description is enough to search from, and the prompt says the site was
-     * missing so the model does not pretend otherwise.
-     */
-    private function readWebsite(?string $url): ?PageDigest
-    {
-        if ($url === null) {
-            return null;
-        }
-
-        /** @var array<string, mixed> $fetching */
-        $fetching = config('digest.fetch', []);
-
-        try {
-            $page = (new PageFetcher($fetching))->fetch($url);
-        } catch (PageFetchFailed) {
-            return null;
-        }
-
-        $digest = PageDigest::fromHtml(
-            $page->html,
-            (int) ($fetching['max_characters'] ?? 8000),
-            DigestProfile::homepage(),
-        );
-
-        return $digest->isThin() ? null : $digest;
-    }
-
     private function prompt(Business $business, ?PageDigest $website): string
     {
         $sections = [
@@ -194,7 +161,7 @@ class DiscoverCompetitors
      * @param  array<string, mixed>  $raw
      * @return array{competitors: list<array{name: string, url: string|null, reason: string}>, notes: string|null}|null
      */
-    private function validated(array $raw): ?array
+    public function validated(array $raw): ?array
     {
         $validator = Validator::make($raw, [
             'competitors' => ['present', 'array', 'max:'.(int) config('digest.discovery.max_competitors', 8)],

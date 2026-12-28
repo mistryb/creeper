@@ -1,0 +1,112 @@
+import { useEffect } from 'react';
+import type { RefObject } from 'react';
+import { trackEventOnce } from '@/lib/analytics';
+
+const DEPTHS = [25, 50, 75, 100];
+const DURATIONS = [10, 30, 60, 120, 300];
+
+/** Seconds without a scroll, a key or a pointer before nobody is reading. */
+const IDLE_AFTER = 45;
+
+/**
+ * Tells Umami how much of a creep somebody read: how far down it they got, and
+ * how long they spent on it.
+ *
+ * Both are sent as milestones passed on the way rather than as one total at
+ * the end, because there is no reliable end — a phone kills a background tab
+ * without telling it. Counting each milestone also draws the drop-off.
+ *
+ * Time only counts while the creep is on screen, the tab is in front and
+ * somebody has touched the page lately, so an abandoned tab is not a reader.
+ */
+export function useReadTracking(
+    element: RefObject<HTMLElement | null>,
+    creep: { id: string; website: string } | null,
+): void {
+    const id = creep?.id ?? null;
+    const website = creep?.website ?? '';
+
+    useEffect(() => {
+        if (id === null) {
+            return;
+        }
+
+        let seconds = 0;
+        let lastActive = Date.now();
+
+        const isOnScreen = (box: DOMRect): boolean =>
+            box.height > 0 && box.bottom > 0 && box.top < window.innerHeight;
+
+        const measureDepth = (): void => {
+            const box = element.current?.getBoundingClientRect();
+
+            if (
+                !box ||
+                !isOnScreen(box) ||
+                document.visibilityState !== 'visible'
+            ) {
+                return;
+            }
+
+            const percent = ((window.innerHeight - box.top) / box.height) * 100;
+
+            for (const depth of DEPTHS) {
+                // A hair of slack, so rounding never hides the last line.
+                if (percent >= depth - 0.5) {
+                    trackEventOnce(`${id}:${depth}`, 'sample-creep-read', {
+                        website,
+                        percent: depth,
+                    });
+                }
+            }
+        };
+
+        const onActivity = (): void => {
+            lastActive = Date.now();
+        };
+
+        const onScroll = (): void => {
+            onActivity();
+            measureDepth();
+        };
+
+        const timer = setInterval(() => {
+            const box = element.current?.getBoundingClientRect();
+            const isReading =
+                box !== undefined &&
+                isOnScreen(box) &&
+                document.visibilityState === 'visible' &&
+                Date.now() - lastActive < IDLE_AFTER * 1000;
+
+            if (!isReading) {
+                return;
+            }
+
+            seconds += 1;
+
+            // What was on screen from the start counts once it has been
+            // there long enough to look at.
+            if (seconds === 3) {
+                measureDepth();
+            }
+
+            if (DURATIONS.includes(seconds)) {
+                trackEventOnce(`${id}:${seconds}`, 'sample-creep-read-time', {
+                    website,
+                    seconds,
+                });
+            }
+        }, 1000);
+
+        window.addEventListener('scroll', onScroll, { passive: true });
+        window.addEventListener('pointermove', onActivity, { passive: true });
+        window.addEventListener('keydown', onActivity);
+
+        return () => {
+            clearInterval(timer);
+            window.removeEventListener('scroll', onScroll);
+            window.removeEventListener('pointermove', onActivity);
+            window.removeEventListener('keydown', onActivity);
+        };
+    }, [element, id, website]);
+}

@@ -3,6 +3,9 @@ import { EmptyLine } from '@/components/ds';
 import { hostOf } from '@/lib/format';
 import type { Competitor, DigestReport, DigestSection } from '@/types';
 
+/** What a digest needs to know of a competitor to name it. */
+type NamedCompetitor = Pick<Competitor, 'subject' | 'name' | 'url'>;
+
 /**
  * A digest as it reads on screen: the headline, then one section per
  * competitor. Sections are matched to competitors by subject id when they are
@@ -14,7 +17,7 @@ export function DigestReportView({
     competitors,
 }: {
     report: DigestReport;
-    competitors: Competitor[];
+    competitors: NamedCompetitor[];
 }) {
     const named = new Map(
         competitors.map((competitor) => [competitor.subject, competitor]),
@@ -48,7 +51,7 @@ function CompetitorSection({
     competitor,
 }: {
     section: DigestSection;
-    competitor: Competitor | null;
+    competitor: NamedCompetitor | null;
 }) {
     return (
         <section className="space-y-3 border-t border-rule pt-5">

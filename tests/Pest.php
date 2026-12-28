@@ -1,6 +1,7 @@
 <?php
 
 use App\Enums\Plan;
+use App\Models\ApiKey;
 use App\Models\User;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Support\Str;
@@ -76,4 +77,17 @@ function subscribe(User $user, Plan $plan, array $attributes = []): Subscription
         'quantity' => 1,
         ...$attributes,
     ]);
+}
+
+/**
+ * Turn the landing page's sample creep on: an account, with a key, that the
+ * install says is paying.
+ */
+function paySampleCreeps(): ApiKey
+{
+    $apiKey = ApiKey::factory()->create();
+
+    config(['sample.key_owner' => $apiKey->user->email]);
+
+    return $apiKey;
 }

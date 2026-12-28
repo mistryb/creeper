@@ -2,6 +2,7 @@
 
 namespace App\Providers;
 
+use App\Actions\StartSampleCreep;
 use App\Models\Business;
 use App\Models\Competitor;
 use App\Models\User;
@@ -198,9 +199,9 @@ class AppServiceProvider extends ServiceProvider
     }
 
     /**
-     * Rate limits for the sign-in flow.
+     * Rate limits for the sign-in flow, and for the landing page's sample.
      *
-     * These are load bearing rather than housekeeping. A six digit code is
+     * The sign-in ones are load bearing rather than housekeeping. A six digit code is
      * only a million combinations, so the thing standing between an attacker
      * and an account is the number of guesses per minute they are allowed.
      * The per-code attempt cap lives in App\Auth\LoginCodes; these limits stop
@@ -222,6 +223,11 @@ class AppServiceProvider extends ServiceProvider
             Limit::perMinute(5)->by($this->emailKey($request)),
             Limit::perMinute(20)->by($request->ip()),
         ]);
+
+        // Asking for a sample creep from the landing page. Every request
+        // costs a DNS lookup and a lock even when it is refused.
+        RateLimiter::for('sample-creep', fn (Request $request): Limit => Limit::perMinute(10)
+            ->by(StartSampleCreep::visitor($request->ip())));
     }
 
     /**

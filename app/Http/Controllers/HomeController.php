@@ -2,6 +2,7 @@
 
 namespace App\Http\Controllers;
 
+use App\Ai\SampleKey;
 use App\Enums\Plan;
 use Illuminate\Http\RedirectResponse;
 use Inertia\Inertia;
@@ -18,7 +19,7 @@ use Inertia\Response;
  */
 class HomeController extends Controller
 {
-    public function __invoke(): Response|RedirectResponse
+    public function __invoke(SampleKey $sampleKey): Response|RedirectResponse
     {
         if (! config('marketing.enabled')) {
             // Signed in already? The `guest` middleware on the sign-in page
@@ -31,6 +32,8 @@ class HomeController extends Controller
         return Inertia::render('welcome', [
             'plans' => config('billing.enabled') ? Plan::options() : null,
             'trialDays' => config('billing.trial_days'),
+            // Whether a visitor can run a creep here, or only read about one.
+            'hasSample' => $sampleKey->isAvailable(),
         ]);
     }
 }
