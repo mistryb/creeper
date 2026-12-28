@@ -7,6 +7,7 @@ use App\Concerns\TracksRunStatus;
 use App\Enums\RunStatus;
 use Carbon\CarbonInterface;
 use Database\Factories\DigestFactory;
+use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Database\Eloquent\Factories\HasFactory;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
@@ -85,6 +86,16 @@ class Digest extends Model
     public function apiKey(): BelongsTo
     {
         return $this->belongsTo(ApiKey::class);
+    }
+
+    /**
+     * Digests that were written, which is what the admin panel counts.
+     *
+     * @param  Builder<Digest>  $query
+     */
+    public function scopeSucceeded(Builder $query): void
+    {
+        $query->where('status', RunStatus::Succeeded);
     }
 
     /**

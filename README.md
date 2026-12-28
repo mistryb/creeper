@@ -353,6 +353,7 @@ Then set `CREEP_DRIVER=browser`. Nothing else in the application changes.
 | `CREEP_CALLBACK_TTL` | `180` | Minutes a run's signed callback stays valid |
 | `CREEP_RETRIES` | `3` | Attempts before a run is marked failed |
 | `DB_QUEUE_RETRY_AFTER` | `330` | Must exceed the longest job timeout |
+| `PORTFOLIO_MCP_TOKEN` | — | Turns on `/mcp/portfolio`, an optional, read-only MCP endpoint for the operator's own metrics. Off while empty |
 
 ---
 

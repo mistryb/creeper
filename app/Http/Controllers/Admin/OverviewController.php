@@ -3,7 +3,6 @@
 namespace App\Http\Controllers\Admin;
 
 use App\Enums\Plan;
-use App\Enums\RunStatus;
 use App\Http\Controllers\Controller;
 use App\Models\Business;
 use App\Models\Digest;
@@ -24,7 +23,7 @@ class OverviewController extends Controller
             'accounts' => User::query()->count(),
             'businesses' => Business::query()->count(),
             'digestsThisWeek' => Digest::query()
-                ->where('status', RunStatus::Succeeded)
+                ->succeeded()
                 ->where('created_at', '>=', now()->subWeek())
                 ->count(),
             'revenue' => config('billing.enabled') ? $this->revenue() : null,
