@@ -2,6 +2,7 @@
 
 namespace App\Ai\Agents;
 
+use App\Ai\SampleSearch;
 use Illuminate\Contracts\JsonSchema\JsonSchema;
 use Illuminate\JsonSchema\Types\Type;
 use Laravel\Ai\Attributes\MaxTokens;
@@ -23,7 +24,7 @@ class SampleDiscoveryAgent extends CompetitorDiscoveryAgent
     public function tools(): iterable
     {
         return [
-            (new WebSearch)->max((int) config('sample.discovery_searches', 3)),
+            SampleSearch::upTo((int) config('sample.discovery_searches', 3)),
         ];
     }
 

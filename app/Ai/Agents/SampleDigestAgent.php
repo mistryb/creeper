@@ -2,6 +2,7 @@
 
 namespace App\Ai\Agents;
 
+use App\Ai\SampleSearch;
 use Laravel\Ai\Attributes\MaxTokens;
 use Laravel\Ai\Providers\Tools\WebSearch;
 
@@ -38,7 +39,7 @@ class SampleDigestAgent extends DigestAgent
     public function tools(): iterable
     {
         return [
-            (new WebSearch)->max((int) config('sample.digest_searches', 6)),
+            SampleSearch::upTo((int) config('sample.digest_searches', 6)),
         ];
     }
 }

@@ -19,20 +19,21 @@ return [
     */
 
     'key_owner' => env('SAMPLE_KEY_OWNER'),
-    'provider' => env('SAMPLE_PROVIDER', 'anthropic'),
+    'provider' => env('SAMPLE_PROVIDER', 'openrouter'),
 
     /*
     |--------------------------------------------------------------------------
     | The Model
     |--------------------------------------------------------------------------
     |
-    | Pinned to the cheapest model that can search, rather than left to the
-    | provider's default. `timeout` bounds each of the two model calls; both,
+    | Pinned to a small, cheap model rather than left to the provider's default,
+    | and named the way the provider names it: this is OpenRouter's name for
+    | it, so changing `provider` means changing this too. `timeout` bounds each of the two model calls; both,
     | plus reading the homepage, have to fit inside RunSampleCreep::$timeout.
     |
     */
 
-    'model' => env('SAMPLE_MODEL', 'claude-haiku-5-5'),
+    'model' => env('SAMPLE_MODEL', 'anthropic/claude-haiku-5.5'),
     'timeout' => (int) env('SAMPLE_TIMEOUT', 120),
 
     /*
@@ -40,15 +41,25 @@ return [
     | The Cost Of One Run
     |--------------------------------------------------------------------------
     |
-    | Searches cost about a cent each and are most of the bill. Anthropic and
-    | OpenRouter are told these caps and hold to them; laravel/ai does not pass
-    | them to OpenAI or Gemini, so changing `provider` loses the ceiling.
+    | How many searches each half of a run may make. laravel/ai passes these
+    | caps to OpenRouter and Anthropic but not to OpenAI or Gemini, so changing
+    | `provider` to either of those loses the ceiling.
+    |
+    | OpenRouter lets us choose who does the searching, and that sets the price:
+    | Parallel's `fast` mode is a tenth of a cent a search, its `basic` mode or
+    | Exa about half a cent, and `native` (Anthropic's own) a cent. Engines are
+    | listed at openrouter.ai/docs under server tools. Other providers ignore
+    | both settings.
     |
     */
 
     'max_competitors' => (int) env('SAMPLE_MAX_COMPETITORS', 4),
     'discovery_searches' => (int) env('SAMPLE_DISCOVERY_SEARCHES', 3),
     'digest_searches' => (int) env('SAMPLE_DIGEST_SEARCHES', 6),
+    'search' => [
+        'engine' => env('SAMPLE_SEARCH_ENGINE', 'parallel'),
+        'mode' => env('SAMPLE_SEARCH_MODE', 'fast'),
+    ],
 
     /*
     |--------------------------------------------------------------------------

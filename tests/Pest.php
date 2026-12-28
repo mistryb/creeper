@@ -1,5 +1,6 @@
 <?php
 
+use App\Enums\CreepProvider;
 use App\Enums\Plan;
 use App\Models\ApiKey;
 use App\Models\User;
@@ -85,7 +86,7 @@ function subscribe(User $user, Plan $plan, array $attributes = []): Subscription
  */
 function paySampleCreeps(): ApiKey
 {
-    $apiKey = ApiKey::factory()->create();
+    $apiKey = ApiKey::factory()->provider(CreepProvider::OpenRouter)->create();
 
     config(['sample.key_owner' => $apiKey->user->email]);
 
