@@ -655,13 +655,16 @@ function Offer({
             return;
         }
 
+        // Seen once it is a third of the way up the screen. Measured against
+        // the screen and not the offer, which is several screens tall on a
+        // phone held sideways.
         const seen = new IntersectionObserver(
             ([entry]) => {
                 if (entry.isIntersecting) {
                     trackEventOnce(id, 'sample-creep-offer-seen', { website });
                 }
             },
-            { threshold: 0.3 },
+            { rootMargin: '0px 0px -33% 0px' },
         );
 
         seen.observe(offer.current);

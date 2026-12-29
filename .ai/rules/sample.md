@@ -25,6 +25,8 @@ Always name a search engine on OpenRouter (`SampleSearch`). Left to `auto` it us
 ## Umami gets the domain and never the URL
 A pasted URL can hold a token or an email address, so only the host is kept and sent. Outcome and reading events go through `trackEventOnce`, keyed by creep, so a reload does not count twice. `sample-creep-completed` is only sent by the visitor who started the run. A hidden tab is not a reader, so testing read events in a headless browser needs the tab brought to the front.
 
+Umami counts how often each text value was sent, but shows a number only as a sum, average and median. So a milestone or a label is sent as text (`percent: '25'`), and only a real quantity, like how long a run took, is sent as a number. Leave a number out when it is not known; a zero spoils the average.
+
 ## The creep's screen promises only what the product does
 The pitch after a creep names three things an account can change: when it is emailed (every morning or Monday), which competitors are followed, and what Creeper is told about the company and each competitor. If one of those goes, the copy goes too. While a creep runs, the page knows only whether competitors have been found yet, so it never shows a progress bar or ticks off a competitor.
 

@@ -226,6 +226,8 @@ export type SampleCreep = {
     error: string | null;
     /** How long the run took. Null until it finishes. */
     seconds: number | null;
+    /** The same, with its time in the queue. Null until it finishes. */
+    waited: number | null;
 };
 
 /** What comes back from asking for one. */
