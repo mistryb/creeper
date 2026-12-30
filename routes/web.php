@@ -11,7 +11,9 @@ use App\Http\Controllers\DashboardController;
 use App\Http\Controllers\DeployController;
 use App\Http\Controllers\DigestController;
 use App\Http\Controllers\HomeController;
+use App\Http\Controllers\RobotsController;
 use App\Http\Controllers\SampleCreepController;
+use App\Http\Controllers\SitemapController;
 use App\Http\Controllers\UmamiSignupsController;
 use Illuminate\Support\Facades\Route;
 
@@ -22,6 +24,14 @@ Route::get('/', HomeController::class)->name('home');
  * agent so it deploys Creeper on Laravel Cloud for you.
  */
 Route::get('deploy', DeployController::class)->name('deploy');
+
+/*
+ * What crawlers read: the public pages worth indexing, and where to find that
+ * list. robots.txt is served from here rather than public/ so its sitemap line
+ * names this install, not creeper.software.
+ */
+Route::get('sitemap.xml', SitemapController::class)->name('sitemap');
+Route::get('robots.txt', RobotsController::class)->name('robots');
 
 /*
  * The creep a visitor can run from the landing page without an account. It

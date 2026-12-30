@@ -19,6 +19,9 @@ class DeployController extends Controller
     {
         abort_unless(config('marketing.enabled'), 404);
 
-        return Inertia::render('deploy');
+        return Inertia::render('deploy')->withViewData([
+            'title' => 'Deploy on Laravel Cloud - '.config('app.name'),
+            'canonical' => route('deploy'),
+        ]);
     }
 }

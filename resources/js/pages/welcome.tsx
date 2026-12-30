@@ -313,7 +313,7 @@ export default function Welcome({ plans, trialDays, hasSample }: Props) {
 
     return (
         <>
-            <Head title="A competitor digest in your inbox" />
+            <Head title="Know what your rivals are doing this week" />
 
             <MarketingLayout
                 nav={
