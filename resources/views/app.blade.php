@@ -36,6 +36,12 @@
         <meta name="twitter:image" content="{{ asset('og-image.png') }}">
         <meta name="twitter:image:alt" content="{{ $shareImageAlt }}">
 
+        {{-- Public pages name their one URL, without the query string, so
+             ?utm_source=… links count towards the page rather than against it. --}}
+        @isset($canonical)
+            <link rel="canonical" href="{{ $canonical }}">
+        @endisset
+
         <link rel="icon" href="/favicon.ico" sizes="any">
         <link rel="icon" href="/favicon.svg" type="image/svg+xml">
         <link rel="apple-touch-icon" href="/apple-touch-icon.png">
@@ -53,7 +59,7 @@
         @viteReactRefresh
         @vite(['resources/css/app.css', 'resources/js/app.tsx', "resources/js/pages/{$page['component']}.tsx"])
         <x-inertia::head>
-            <title>{{ config('app.name', 'Laravel') }}</title>
+            <title>{{ $title ?? config('app.name', 'Laravel') }}</title>
         </x-inertia::head>
     </head>
     <body class="font-sans antialiased">

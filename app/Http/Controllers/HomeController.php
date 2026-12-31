@@ -34,6 +34,10 @@ class HomeController extends Controller
             'trialDays' => config('billing.trial_days'),
             // Whether a visitor can run a creep here, or only read about one.
             'hasSample' => $sampleKey->isAvailable(),
+        ])->withViewData([
+            // Crawlers read the shell, not the page Inertia renders into it.
+            'title' => 'Know what your rivals are doing this week - '.config('app.name'),
+            'canonical' => route('home'),
         ]);
     }
 }
